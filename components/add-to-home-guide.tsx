@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Compass, Globe, MoreVertical, Share, SquarePlus, Smartphone, X } from "lucide-react";
+import { Compass, Globe, Menu, MoreVertical, Share, SquarePlus, Smartphone, X } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
 import { rich } from "@/lib/i18n/rich";
 
@@ -23,6 +23,21 @@ export function detectPlatform(): Platform {
   }
   if (/Android/.test(ua)) return "android";
   return "desktop";
+}
+
+/**
+ * iPhone の Safari が iOS 26 以降の見た目か。
+ * iOS 26 の Safari は、共有ボタンがアドレス欄の左の「ページメニュー」（横線のマーク）の中に入った。
+ * iOS 26 は UA の OS の番号が 18_6 のまま止まっているので、Safari の番号（Version/26）で見分ける。
+ * LINE などのアプリの中のブラウザは Safari の番号がないので、OS が 18 以上なら新しい手順にする（共有ボタンが見えている人への一言も添える）
+ */
+export function isNewIosSafari(): boolean {
+  if (typeof navigator === "undefined") return true;
+  const ua = navigator.userAgent;
+  const safari = ua.match(/Version\/(\d+)/);
+  if (safari) return Number(safari[1]) >= 26;
+  const os = ua.match(/OS (\d+)_/);
+  return !os || Number(os[1]) >= 18;
 }
 
 /** ホーム画面のアイコンから開いているか */
@@ -59,7 +74,8 @@ function MockButton({ children, accent = false }: { children: React.ReactNode; a
 export function AddToHomeSteps({ openFirst = false, preview }: { openFirst?: boolean; preview?: React.ReactNode }) {
   const t = useT();
   const [platform, setPlatform] = useState<Platform>("desktop");
-  useEffect(() => setPlatform(detectPlatform()), []);
+  const [newSafari, setNewSafari] = useState(true);
+  useEffect(() => { setPlatform(detectPlatform()); setNewSafari(isNewIosSafari()); }, []);
   const first = openFirst ? 1 : 0;
 
   if (platform === "desktop") {
@@ -101,6 +117,17 @@ export function AddToHomeSteps({ openFirst = false, preview }: { openFirst?: boo
             <Step n={first + 2} visual={<MockButton><SquarePlus className="h-4 w-4" /></MockButton>}>{t("「ホーム画面に追加」を押す", "Tap “Add to Home screen”")}</Step>
             <Step n={first + 3} visual={<MockButton accent>{add}</MockButton>}>{t("「追加」を押す", "Tap “Add”")}</Step>
           </>
+        ) : newSafari ? (
+          <>
+            <Step n={first + (platform === "ios_inapp" ? 2 : 1)} visual={<MockButton><Menu className="h-5 w-5" /></MockButton>}>
+              {rich(t("URL 欄の左にある {icon}（横線のマーク）を押す", "Tap {icon} (the lines icon) to the left of the URL bar"), {}, { icon: <Menu className={icon} /> })}
+            </Step>
+            <Step n={first + (platform === "ios_inapp" ? 3 : 2)} visual={<MockButton><Share className="h-4 w-4" />{t("共有", "Share")}</MockButton>}>{t("「共有」を押す", "Tap “Share”")}</Step>
+            <Step n={first + (platform === "ios_inapp" ? 4 : 3)} visual={<MockButton><SquarePlus className="h-4 w-4" /></MockButton>}>
+              {rich(t("下にスクロールして「ホーム画面に追加」{icon} を押す", "Scroll down and tap “Add to Home Screen” {icon}"), {}, { icon: <SquarePlus className={icon} /> })}
+            </Step>
+            <Step n={first + (platform === "ios_inapp" ? 5 : 4)} visual={<MockButton accent>{add}</MockButton>}>{t("右上の「追加」を押す", "Tap “Add” at the top right")}</Step>
+          </>
         ) : (
           <>
             <Step n={first + (platform === "ios_inapp" ? 2 : 1)} visual={<MockButton><Share className="h-5 w-5" /></MockButton>}>
@@ -113,6 +140,11 @@ export function AddToHomeSteps({ openFirst = false, preview }: { openFirst?: boo
           </>
         )}
       </ol>
+      {platform !== "android" && newSafari && (
+        <p className="text-[11px] leading-relaxed text-slate-500">
+          {rich(t("横線のマークがなく、共有ボタン {icon} が見えているときは、それを押して 3 から進めます。", "If you see the Share button {icon} instead of the lines icon, tap it and continue from step 3."), {}, { icon: <Share className="mx-0.5 inline h-3.5 w-3.5 align-[-2px]" /> })}
+        </p>
+      )}
       {preview}
     </div>
   );

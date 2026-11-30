@@ -466,7 +466,7 @@ export default function AdminHeroPage() {
                   <label className="block">
                     <span className="text-xs font-bold text-gray-600">右ビジュアル</span>
                     <select value={selected.visualType ?? "none"} onChange={(e) => updateSelected({ visualType: e.target.value as HeroVisual })} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm">
-                      {(Object.keys(HERO_VISUAL_LABELS) as HeroVisual[]).map((k) => (
+                      {(Object.keys(HERO_VISUAL_LABELS) as (keyof typeof HERO_VISUAL_LABELS)[]).map((k) => (
                         <option key={k} value={k}>{HERO_VISUAL_LABELS[k]}</option>
                       ))}
                     </select>

@@ -1,5 +1,26 @@
 import type { HeroSlide, HeroSlideInput } from "./types";
 
+/**
+ * 日本語版のトップで、いつも1枚目に出す「作り方の4ステップ」（運営画面のスライドの前に足す。運営画面では編集しない）。
+ * 初めて来た人に、プロンプトを作る → AIに送る → コードができる → 貼って完成、の流れを最初に見せる
+ */
+export const HOWTO_HERO_SLIDE: HeroSlide = {
+  id: "pinned-howto",
+  sortOrder: -1,
+  enabled: true,
+  badge: "かんたん4ステップ",
+  title: "AIに頼んで、貼るだけ。無料で自分だけのアプリが作れます",
+  subtitle: "プログラミングの知識はいりません。ChatGPT・Claude・Gemini など、いつも使っているAIで作れます。",
+  ctaEnabled: true,
+  ctaLabel: "無料でアプリを作ってみる",
+  ctaHref: "/playground",
+  layout: "two_column",
+  theme: "studio",
+  visualType: "howto",
+  bgPattern: "grid",
+  featuredAppIds: [],
+};
+
 /** DB が空 or エラー時のフォールバック */
 export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
   {

@@ -1,6 +1,6 @@
 import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { getPopularApps } from "@/lib/home/catalog";
-import { DEFAULT_HERO_SLIDES, DEFAULT_HERO_SLIDES_EN } from "./defaults";
+import { DEFAULT_HERO_SLIDES, DEFAULT_HERO_SLIDES_EN, HOWTO_HERO_SLIDE } from "./defaults";
 import { pickDeep, type Locale } from "@/lib/i18n/config";
 import "@/lib/i18n/dictionaries";
 import type {
@@ -124,14 +124,15 @@ export async function getPublicHeroSlides(locale: Locale = "ja", opts: { showCol
       return ja ? pickDeep(locale, ja, en) : en;
     });
   }
+  // 日本語版は、作り方の4ステップをいつも1枚目に出す（HOWTO_HERO_SLIDE）
   try {
     const slides = await getHeroSlidesFromDb(false);
     if (slides.length === 0) {
-      return DEFAULT_HERO_SLIDES.filter((s) => s.enabled);
+      return [HOWTO_HERO_SLIDE, ...DEFAULT_HERO_SLIDES.filter((s) => s.enabled)];
     }
-    return enrichSlides(slides);
+    return [HOWTO_HERO_SLIDE, ...(await enrichSlides(slides))];
   } catch {
-    return DEFAULT_HERO_SLIDES.filter((s) => s.enabled);
+    return [HOWTO_HERO_SLIDE, ...DEFAULT_HERO_SLIDES.filter((s) => s.enabled)];
   }
 }
 

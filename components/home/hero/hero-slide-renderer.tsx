@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/lib/i18n/navigation";
+import { ArrowRight } from "lucide-react";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { CategoryIcon } from "@/lib/category-icon";
 import { HERO_BG_PATTERN_CLASS, HERO_THEME_STYLES } from "@/lib/hero/themes";
@@ -33,6 +34,44 @@ export function HeroSlideTwoColumn({ slide }: { slide: HeroSlidePublic }) {
       <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-2">
         <HeroSlideCopy slide={slide} />
         <HeroVisual type={slide.visualType} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 作り方の4ステップのスライド（日本語版の1枚目）。
+ * カルーセルはスマホで高さが決まっていて、右の絵が下に回ると切れて見えないため、
+ * スマホでは「見出し → 4ステップ → ボタン」の順に詰めて並べ、説明文とチェックの行は出さない。PC では左に文章、右に4ステップ
+ */
+export function HeroSlideHowto({ slide }: { slide: HeroSlidePublic }) {
+  const theme = HERO_THEME_STYLES[slide.theme];
+  const cta = slide.ctaEnabled && slide.ctaLabel && slide.ctaHref ? (
+    <Link href={slide.ctaHref} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold shadow-md transition hover:bg-emerald-50 active:scale-[0.98]">
+      <span className={theme.accent}>{slide.ctaLabel}</span>
+      <ArrowRight className={`h-4 w-4 ${theme.accent}`} />
+    </Link>
+  ) : null;
+  return (
+    <div className="relative min-h-[320px]">
+      <HeroBackground slide={slide} />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-2.5 px-4 py-3.5 sm:gap-8 sm:px-6 sm:py-10 lg:grid-cols-2">
+        <div className="text-center md:text-left">
+          {slide.badge && (
+            <div className="mb-1.5 inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm sm:mb-2.5 sm:py-1 sm:text-xs">
+              <span className={`h-1.5 w-1.5 rounded-full animate-pulse ${theme.badgeDot}`} />
+              {slide.badge}
+            </div>
+          )}
+          {/* 「。」のあとで改行する（スマホで「アプリ」の途中で折り返さないように） */}
+          <h1 className="text-lg font-black leading-snug tracking-tight text-white sm:text-2xl lg:text-3xl">
+            {slide.title.split(/(?<=。)/).map((part, i) => <span key={i} className="inline-block">{part}</span>)}
+          </h1>
+          <p className="mt-2.5 hidden max-w-xl text-sm leading-relaxed text-white/85 sm:block">{slide.subtitle}</p>
+          {cta && <div className="mt-4 hidden lg:block">{cta}</div>}
+        </div>
+        <HeroVisual type="howto" />
+        {cta && <div className="text-center lg:hidden [&>a]:px-4 [&>a]:py-1.5 [&>a]:text-[13px]">{cta}</div>}
       </div>
     </div>
   );
@@ -107,6 +146,7 @@ export function HeroSlideCard({ slide }: { slide: HeroSlidePublic }) {
 }
 
 function HeroSlideBody({ slide }: { slide: HeroSlidePublic }) {
+  if (slide.visualType === "howto") return <HeroSlideHowto slide={slide} />;
   switch (slide.layout) {
     case "card":
       return <HeroSlideCard slide={slide} />;

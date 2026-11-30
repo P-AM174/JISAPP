@@ -1,6 +1,7 @@
 export type HeroLayout = "two_column" | "card" | "theme";
 export type HeroTheme = "studio" | "violet" | "summer" | "amber" | "cyan";
-export type HeroVisual = "studio" | "summer" | "requests" | "column" | "phone" | "designs" | "none";
+/** howto：作り方の4ステップ（コードで1枚目に固定するスライド専用。運営画面の選択肢・データベースには出さない） */
+export type HeroVisual = "studio" | "summer" | "requests" | "column" | "phone" | "designs" | "howto" | "none";
 export type HeroBgPattern = "grid" | "dots" | "none";
 
 export type HeroSlide = {

@@ -22,6 +22,7 @@ export function EngagementPanel({data,open}:{data:Summary|null;open?:TrendOpener
  const otherItems:Item[]=[
   ['共有操作率（案内表示→共有ボタン）',percent(data.shareRate),rate('eng:shareRate','共有操作率（案内表示→共有ボタン）','その日に共有の案内を見たアプリ×ブラウザのうち、期間内に共有ボタンを押した割合です。')],
   ['ホーム追加手順の表示率',percent(data.homeGuideRate),rate('eng:homeGuideRate','ホーム追加手順の表示率','その日にホーム画面に追加の案内を見たアプリ×ブラウザのうち、期間内に手順を開いた割合です。')],
+  ['「自分だけのアプリを無料で作る」を押した率（帯を見た→押した）',percent(data.madeWithCreateRate),rate('eng:madeWithCreateRate','「自分だけのアプリを無料で作る」を押した率','その日にアプリのページで「自分だけのアプリを無料で作る」の帯を見たアプリ×ブラウザのうち、期間内に「自分だけのアプリを無料で作る」を押した割合です（作者以外）。')],
   ['Androidで追加の完了を検知した件数',data.installed,count('eng:installed','Androidで追加の完了を検知した件数')],
   ['期間内に発行・訪問された共有リンク',`${data.openedShareLinks}/${data.createdShareLinks}`,count('eng:shareLinks','発行された共有リンク','共有ボタンが押されて共有リンクが作られた日に数えます（訪問されたかは数えていません）。')],
   ['作者以外が異なる2日以上使ったアプリ×ブラウザ',data.repeatAppBrowsers,undefined],

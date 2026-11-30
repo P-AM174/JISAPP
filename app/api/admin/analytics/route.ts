@@ -281,6 +281,7 @@ export async function GET(req: NextRequest) {
     };
     rateByFirst("eng:shareRate", "share_shown", "share_clicked");
     rateByFirst("eng:homeGuideRate", "home_shown", "home_howto");
+    rateByFirst("eng:madeWithCreateRate", "made_with_shown", "made_with_create");
   }
 
   // コラム：今の数え方（summarizeColumns）を、日（時間）ごとに分けた記録にそのまま使う。

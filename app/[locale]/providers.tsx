@@ -7,6 +7,7 @@ import { PageViewTracker } from "@/components/analytics/page-view-tracker";
 import { AnalyticsOptOut } from "@/components/analytics/analytics-opt-out";
 import { UsernameSetupGate } from "@/components/username-dialog";
 import { GuestClaimGate } from "@/components/guest-claim-gate";
+import { ServiceNotice } from "@/components/service-notice";
 import type { Dictionary, Locale } from "@/lib/i18n/config";
 
 export function Providers({
@@ -23,6 +24,8 @@ export function Providers({
   return (
     <LocaleProvider locale={locale} dict={dict}>
       <PageViewTracker />
+      {/* サービスが止まっているあいだだけ出るお知らせ */}
+      <ServiceNotice />
       <SessionProvider session={session}>
         {/* 運営・本人のブラウザは計測しない */}
         <AnalyticsOptOut />

@@ -58,8 +58,9 @@ export function ServiceNotice() {
       {open && (
         <div className="fixed inset-0 z-[1000] flex items-center justify-center overflow-y-auto bg-black/50 p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="service-notice-title" className="my-auto w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
-            <h2 id="service-notice-title" className="text-center text-lg font-black text-gray-900">
-              {t("ただいまサービスを停止しています", "Jisapp is temporarily unavailable")}
+            <h2 id="service-notice-title" className="whitespace-pre-line text-center text-lg font-black text-gray-900">
+              {t("ただいま一時的に
+サービスを停止しています。", "Jisapp is temporarily unavailable")}
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-gray-700">
               {t(

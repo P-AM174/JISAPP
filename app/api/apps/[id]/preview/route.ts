@@ -19,6 +19,15 @@ import { touchAppLastAccessed } from "@/lib/apps/access";
 import { buildMediaPosterHtml, detectMediaUsage } from "@/lib/apps/media-usage";
 import { buildStillPreviewHtml, uses3D } from "@/lib/apps/heavy-preview";
 
+/**
+ * 一覧のサムネイルは、だれが見ても同じなので Vercel 側で5分使い回す（s-maxage）。
+ * 見る人ごとに、データベースからアプリのコードを丸ごと読むと、Supabase の通信量の上限を超えて全体が止まるため
+ */
+const THUMBNAIL_HEADERS = {
+  ...APP_HTML_HEADERS,
+  "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=60",
+};
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -46,7 +55,7 @@ export async function GET(
     const media = detectMediaUsage(code);
     const still = media ? buildMediaPosterHtml(media) : uses3D(code) ? buildStillPreviewHtml(id, data.title ?? "") : null;
     if (still) {
-      return new NextResponse(still, { headers: APP_HTML_HEADERS });
+      return new NextResponse(still, { headers: THUMBNAIL_HEADERS });
     }
   }
 
@@ -60,5 +69,5 @@ export async function GET(
     return new NextResponse("No content", { status: 204 });
   }
 
-  return new NextResponse(html, { headers: APP_HTML_HEADERS });
+  return new NextResponse(html, { headers: isThumbnail ? THUMBNAIL_HEADERS : APP_HTML_HEADERS });
 }

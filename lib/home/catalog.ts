@@ -1,7 +1,8 @@
-import { unstable_noStore as noStore } from "next/cache";
+import { unstable_cache, unstable_noStore as noStore } from "next/cache";
 import { supabase } from "@/lib/supabase";
 import { getStampCounts } from "@/lib/stamp-counts";
 import { resolveGroupSharing } from "@/lib/groups/detect";
+import { CATALOG_TAG } from "@/lib/revalidate-catalog";
 
 export type PopularCreator = {
   name: string;
@@ -32,157 +33,132 @@ async function withGroupSharing(rows: CatalogRow[]): Promise<CatalogApp[]> {
   return rows.map((row) => ({ ...row, group_sharing: sharing[row.id] ?? false }));
 }
 
-async function fetchActiveApps(limit = 200): Promise<CatalogApp[]> {
-  noStore();
-  try {
-    let query = supabase
+type CountedRow = CatalogRow & { stamp_count: number };
+
+/**
+ * 一覧のデータは1分使い回す（開かれるたびに読むと、Supabase の通信量の上限を超えて全体が止まるため）。
+ * 公開・削除・掲載の変更のときは revalidateCatalogPages ですぐ捨てる。
+ * 読めなかったときは投げる（空の一覧を残さない。前に読めた一覧があれば、それが出続ける）
+ */
+const CACHE = { revalidate: 60, tags: [CATALOG_TAG] };
+
+async function withStampCounts(rows: CatalogRow[]): Promise<CountedRow[]> {
+  const counts = await getStampCounts(rows.map((a) => a.id));
+  return rows.map((row) => ({ ...row, stamp_count: counts[row.id] ?? 0 }));
+}
+
+const loadActiveApps = unstable_cache(
+  async () => {
+    const { data, error } = await supabase
       .from("apps")
       .select("id, title, description, category, creator_name, creator_id, created_at, group_sharing, remix_of")
       .eq("status", "active")
+      .eq("is_listed", true)
       .order("created_at", { ascending: false })
-      .limit(limit);
+      .limit(200);
+    if (error) throw new Error(error.message);
+    return withStampCounts(data ?? []);
+  },
+  ["catalog-active-v1"],
+  CACHE
+);
 
-    try {
-      query = query.eq("is_listed", true);
-    } catch {
-      /* is_listed 未作成時はスキップ */
-    }
-
-    const { data, error } = await query;
-    if (error) {
-      const { data: fallback } = await supabase
-        .from("apps")
-        .select("id, title, description, category, creator_name, creator_id, created_at")
-        .eq("status", "active")
-        .order("created_at", { ascending: false })
-        .limit(Math.min(limit, 50));
-      return withGroupSharing(fallback ?? []);
-    }
-    return withGroupSharing(data ?? []);
-  } catch {
-    return [];
-  }
-}
-
-export async function getCatalogApps(limit = 100): Promise<CatalogApp[]> {
-  const apps = await fetchActiveApps(Math.max(limit, 200));
-  const stampCounts = await getStampCounts(apps.map((a) => a.id));
-  return apps
-    .map((app) => ({ ...app, stamp_count: stampCounts[app.id] ?? 0 }))
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, limit);
-}
-
-export async function getPopularApps(limit = 50): Promise<CatalogApp[]> {
-  const apps = await fetchActiveApps(Math.max(limit, 200));
-  if (apps.length === 0) return [];
-
-  const stampCounts = await getStampCounts(apps.map((a) => a.id));
-  return apps
-    .map((app) => ({ ...app, stamp_count: stampCounts[app.id] ?? 0 }))
-    .sort((a, b) => (b.stamp_count ?? 0) - (a.stamp_count ?? 0))
-    .slice(0, limit);
-}
-
-export async function getPopularMonthApps(limit = 5): Promise<CatalogApp[]> {
-  try {
-    const now = new Date();
-    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-    const listedApps = await fetchActiveApps(50);
-    const monthApps = listedApps.filter((app) => app.created_at >= firstDay);
-    const source = monthApps.length > 0 ? monthApps : listedApps.slice(0, 20);
-
-    const stampCounts = await getStampCounts(source.map((a) => a.id));
-    return source
-      .map((app) => ({ ...app, stamp_count: stampCounts[app.id] ?? 0 }))
-      .sort((a, b) => (b.stamp_count ?? 0) - (a.stamp_count ?? 0))
-      .slice(0, limit);
-  } catch {
-    return [];
-  }
-}
-
-export async function getPopularCreators(): Promise<PopularCreator[]> {
-  try {
-    const data = await fetchActiveApps(200);
-    if (data.length === 0) return [];
-
-    const stampCounts = await getStampCounts(data.map((a) => a.id));
-    const creatorMap = new Map<
-      string,
-      { appCount: number; totalStamps: number; topApp: CatalogApp | null }
-    >();
-
-    for (const app of data) {
-      const name = app.creator_name ?? "匿名";
-      const stamps = stampCounts[app.id] ?? 0;
-      const existing = creatorMap.get(name);
-      if (!existing) {
-        creatorMap.set(name, { appCount: 1, totalStamps: stamps, topApp: app });
-      } else {
-        creatorMap.set(name, {
-          appCount: existing.appCount + 1,
-          totalStamps: existing.totalStamps + stamps,
-          topApp:
-            stamps > (stampCounts[existing.topApp?.id ?? ""] ?? 0)
-              ? app
-              : existing.topApp,
-        });
-      }
-    }
-
-    return Array.from(creatorMap.entries())
-      .map(([name, val]) => ({
-        name,
-        appCount: val.appCount,
-        totalStamps: val.totalStamps,
-        topApp: val.topApp
-          ? {
-              id: val.topApp.id,
-              title: val.topApp.title,
-              category: val.topApp.category,
-            }
-          : null,
-      }))
-      .sort((a, b) => {
-        const scoreA = a.totalStamps * 3 + a.appCount;
-        const scoreB = b.totalStamps * 3 + b.appCount;
-        return scoreB - scoreA;
-      })
-      .slice(0, 8);
-  } catch {
-    return [];
-  }
-}
-
-export async function getAppsByCategory(categoryId: string, limit = 100): Promise<CatalogApp[]> {
-  const apps = await fetchActiveApps(Math.max(limit, 200));
-  const filtered = apps.filter((app) => app.category === categoryId);
-  const stampCounts = await getStampCounts(filtered.map((a) => a.id));
-  return filtered
-    .map((app) => ({ ...app, stamp_count: stampCounts[app.id] ?? 0 }))
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, limit);
-}
-
-export async function getFeaturedApps(limit = 8): Promise<CatalogApp[]> {
-  noStore();
-  try {
+const loadFeaturedApps = unstable_cache(
+  async () => {
     const { data, error } = await supabase
       .from("apps")
       .select("id, title, description, category, creator_name, creator_id, created_at, group_sharing")
       .eq("status", "active")
       .eq("is_featured", true)
       .order("created_at", { ascending: false })
-      .limit(limit);
+      .limit(50);
+    if (error) throw new Error(error.message);
+    return withStampCounts(data ?? []);
+  },
+  ["catalog-featured-v1"],
+  CACHE
+);
 
-    if (error || !data?.length) return [];
+const loadSnsApps = unstable_cache(
+  async () => {
+    const { data, error } = await supabase
+      .from("apps")
+      .select("id, title, description, category, creator_name, creator_id, created_at, group_sharing")
+      .eq("status", "active")
+      .not("sns_order", "is", null)
+      .order("sns_order", { ascending: true })
+      .limit(100);
+    if (error) throw new Error(error.message);
+    return withStampCounts(data ?? []);
+  },
+  ["catalog-sns-v1"],
+  CACHE
+);
 
-    const [apps, stampCounts] = await Promise.all([
-      withGroupSharing(data),
-      getStampCounts(data.map((a) => a.id)),
-    ]);
-    return apps.map((app) => ({ ...app, stamp_count: stampCounts[app.id] ?? 0 }));
+/** 公開中のアプリ（新着順・最大200件）。データベースにつながらないときは null */
+async function fetchActiveApps(): Promise<CatalogApp[] | null> {
+  noStore();
+  try {
+    return await withGroupSharing(await loadActiveApps());
+  } catch (e) {
+    console.error("[catalog]", e);
+    return null;
+  }
+}
+
+const byPopular = (a: CatalogApp, b: CatalogApp) => (b.stamp_count ?? 0) - (a.stamp_count ?? 0);
+
+/** 新着順の一覧。データベースにつながらないときは null */
+export async function getCatalogApps(limit = 100): Promise<CatalogApp[] | null> {
+  return (await fetchActiveApps())?.slice(0, limit) ?? null;
+}
+
+export async function getPopularApps(limit = 50): Promise<CatalogApp[]> {
+  return [...((await fetchActiveApps()) ?? [])].sort(byPopular).slice(0, limit);
+}
+
+function pickPopularMonth(apps: CatalogApp[], limit: number): CatalogApp[] {
+  const now = new Date();
+  const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  const listed = apps.slice(0, 50);
+  const monthApps = listed.filter((app) => app.created_at >= firstDay);
+  return [...(monthApps.length > 0 ? monthApps : listed.slice(0, 20))].sort(byPopular).slice(0, limit);
+}
+
+function pickPopularCreators(apps: CatalogApp[]): PopularCreator[] {
+  const creators = new Map<string, { appCount: number; totalStamps: number; topApp: CatalogApp }>();
+  for (const app of apps) {
+    const name = app.creator_name ?? "匿名";
+    const stamps = app.stamp_count ?? 0;
+    const existing = creators.get(name);
+    if (!existing) {
+      creators.set(name, { appCount: 1, totalStamps: stamps, topApp: app });
+    } else {
+      existing.appCount++;
+      existing.totalStamps += stamps;
+      if (stamps > (existing.topApp.stamp_count ?? 0)) existing.topApp = app;
+    }
+  }
+  return [...creators.entries()]
+    .map(([name, { topApp, ...val }]) => ({
+      name,
+      ...val,
+      topApp: { id: topApp.id, title: topApp.title, category: topApp.category },
+    }))
+    .sort((a, b) => b.totalStamps * 3 + b.appCount - (a.totalStamps * 3 + a.appCount))
+    .slice(0, 8);
+}
+
+/** カテゴリの一覧（新着順）。データベースにつながらないときは null */
+export async function getAppsByCategory(categoryId: string, limit = 100): Promise<CatalogApp[] | null> {
+  const apps = await fetchActiveApps();
+  return apps?.filter((app) => app.category === categoryId).slice(0, limit) ?? null;
+}
+
+export async function getFeaturedApps(limit = 8): Promise<CatalogApp[]> {
+  noStore();
+  try {
+    return await withGroupSharing((await loadFeaturedApps()).slice(0, limit));
   } catch {
     return [];
   }
@@ -195,19 +171,7 @@ export async function getFeaturedApps(limit = 8): Promise<CatalogApp[]> {
 export async function getSnsFeaturedApps(limit = 100): Promise<CatalogApp[]> {
   noStore();
   try {
-    const { data, error } = await supabase
-      .from("apps")
-      .select("id, title, description, category, creator_name, creator_id, created_at, group_sharing")
-      .eq("status", "active")
-      .not("sns_order", "is", null)
-      .order("sns_order", { ascending: true })
-      .limit(limit);
-    if (error || !data?.length) return [];
-    const [apps, stampCounts] = await Promise.all([
-      withGroupSharing(data),
-      getStampCounts(data.map((a) => a.id)),
-    ]);
-    return apps.map((app) => ({ ...app, stamp_count: stampCounts[app.id] ?? 0 }));
+    return await withGroupSharing((await loadSnsApps()).slice(0, limit));
   } catch {
     return [];
   }
@@ -220,16 +184,24 @@ export type HomeCatalogData = {
   featuredApps: CatalogApp[];
   /** SNSで紹介したアプリ（日本語のトップページで「今月の人気アプリ」の代わりに出す） */
   snsApps: CatalogApp[];
+  /** データベースにつながらず、アプリを読み込めなかった（「まだアプリがない」と区別する） */
+  loadFailed: boolean;
 };
 
 export async function getHomeCatalogData(): Promise<HomeCatalogData> {
-  const [playgroundApps, popularMonth, popularCreators, featuredApps, snsApps] = await Promise.all([
-    getPopularApps(50),
-    getPopularMonthApps(5),
-    getPopularCreators(),
+  const [active, featuredApps, snsApps] = await Promise.all([
+    fetchActiveApps(),
     getFeaturedApps(8),
     getSnsFeaturedApps(8),
   ]);
+  const apps = active ?? [];
 
-  return { playgroundApps, popularMonth, popularCreators, featuredApps, snsApps };
+  return {
+    playgroundApps: [...apps].sort(byPopular).slice(0, 50),
+    popularMonth: pickPopularMonth(apps, 5),
+    popularCreators: pickPopularCreators(apps),
+    featuredApps,
+    snsApps,
+    loadFailed: active === null,
+  };
 }

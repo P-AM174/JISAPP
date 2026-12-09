@@ -1,3 +1,4 @@
+import { revalidateCatalogPages } from "@/lib/revalidate-catalog";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
@@ -46,6 +47,7 @@ export async function PUT(request: Request) {
     const { error: e } = await supabase.from("apps").update({ sns_order: i + 1 }).eq("id", ids[i]);
     if (e) return NextResponse.json({ error: "保存できませんでした: " + e.message }, { status: 500 });
   }
+  revalidateCatalogPages();
   console.info("[admin] sns featured updated", { count: ids.length, by: admin.userId ?? admin.via });
   return NextResponse.json({ ok: true });
 }

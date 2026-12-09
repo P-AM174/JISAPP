@@ -1,3 +1,6 @@
+import { revalidateTag } from "next/cache";
+import { groupSharingTag } from "@/lib/groups/detect";
+import { revalidateCatalogPages } from "@/lib/revalidate-catalog";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { looksLikePrompt } from "@/lib/playground/code-cleanup";
@@ -518,6 +521,10 @@ export async function POST(request: Request) {
   if (remixOf && appPayload.is_listed && remixOf.creator_id && remixOf.creator_id !== sessionUserId) {
     await notifyRemixed({ sourceAppId: remixOf.id, sourceTitle: remixOf.title, sourceCreatorId: remixOf.creator_id, newAppId: appId, newTitle: title, makerName: creatorName });
   }
+
+  // 一覧の使い回しを捨てて、公開したアプリがすぐ並ぶようにする
+  revalidateTag(groupSharingTag(appId));
+  revalidateCatalogPages();
 
   // ログイン済みならマイプロジェクト・マイライブラリにも登録
   if (sessionUserId) {

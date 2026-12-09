@@ -48,8 +48,10 @@ function resolveCategory(value: string | null): string {
 // ─── 検索ページ本体（useSearchParams 使用のため Suspense でラップ） ───
 export function SearchPageClient({
   initialApps,
+  loadFailed = false,
 }: {
   initialApps: CatalogApp[];
+  loadFailed?: boolean;
 }) {
   const searchParams = useSearchParams();
   const t = useT();
@@ -363,10 +365,10 @@ export function SearchPageClient({
                 </div>
                 <div>
                   <p className="font-bold text-gray-700">
-                    {allApps.length === 0 ? t("まだアプリが公開されていません", "No apps have been published yet") : t("お探しのアプリは見つかりませんでした", "No apps found")}
+                    {loadFailed ? t("ただいまアプリを読み込めません", "We can’t load apps right now") : allApps.length === 0 ? t("まだアプリが公開されていません", "No apps have been published yet") : t("お探しのアプリは見つかりませんでした", "No apps found")}
                   </p>
                   <p className="mt-1 text-sm text-gray-400">
-                    {allApps.length === 0 ? t("開発スタジオで最初のアプリを作ってみよう！", "Make the first one in the Studio!") : t("キーワードを変えるか、絞り込みをリセットしてください。", "Try another keyword or reset the filters.")}
+                    {loadFailed ? t("時間をおいて、もう一度開いてください。", "Please try again in a little while.") : allApps.length === 0 ? t("開発スタジオで最初のアプリを作ってみよう！", "Make the first one in the Studio!") : t("キーワードを変えるか、絞り込みをリセットしてください。", "Try another keyword or reset the filters.")}
                   </p>
                 </div>
                 {hasFilter && (
@@ -402,8 +404,10 @@ export function SearchPageClient({
 
 export default function SearchPageClientRoot({
   initialApps,
+  loadFailed = false,
 }: {
   initialApps: CatalogApp[];
+  loadFailed?: boolean;
 }) {
   const t = useT();
   return (
@@ -415,7 +419,7 @@ export default function SearchPageClientRoot({
         </div>
       </div>
     }>
-      <SearchPageClient initialApps={initialApps} />
+      <SearchPageClient initialApps={initialApps} loadFailed={loadFailed} />
     </Suspense>
   );
 }

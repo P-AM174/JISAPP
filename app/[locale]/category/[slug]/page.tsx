@@ -45,7 +45,9 @@ export default async function CategoryPage({ params }: PageProps) {
   if (!category) notFound();
   const name = categoryName(category, locale);
 
-  const apps = await getAppsByCategory(slug);
+  const loaded = await getAppsByCategory(slug);
+  const loadFailed = loaded === null;
+  const apps = loaded ?? [];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -100,7 +102,8 @@ export default async function CategoryPage({ params }: PageProps) {
 
         {apps.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-6 py-12 text-center">
-            <p className="text-sm text-gray-500">{t("このカテゴリのアプリはまだありません。", "No apps in this category yet.")}</p>
+            {loadFailed && <p className="mb-1 font-bold text-gray-700">{t("ただいまアプリを読み込めません", "We can’t load apps right now")}</p>}
+            <p className="text-sm text-gray-500">{loadFailed ? t("時間をおいて、もう一度開いてください。", "Please try again in a little while.") : t("このカテゴリのアプリはまだありません。", "No apps in this category yet.")}</p>
             <Link href="/" className="mt-4 inline-block text-sm font-semibold text-emerald-600 hover:underline">
               {t("トップページへ戻る", "Back to home")}
             </Link>

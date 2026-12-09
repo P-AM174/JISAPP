@@ -1089,9 +1089,9 @@ export function HomePageClient({
           ) : (
             <div className="rounded-2xl bg-white p-10 text-center shadow-sm ring-1 ring-black/5">
               <p className="text-sm font-semibold text-gray-500">
-                {query ? format(t("「{query}」に一致するアプリはありません", "No apps match “{query}”"), { query }) : t("まだアプリが登録されていません", "No apps yet")}
+                {initialData.loadFailed ? t("ただいまアプリを読み込めません", "We can’t load apps right now") : query ? format(t("「{query}」に一致するアプリはありません", "No apps match “{query}”"), { query }) : t("まだアプリが登録されていません", "No apps yet")}
               </p>
-              <p className="mt-2 text-xs text-gray-400">{t("開発スタジオでアプリを作って公開してみましょう！", "Make an app in the Studio and publish it!")}</p>
+              <p className="mt-2 text-xs text-gray-400">{initialData.loadFailed ? t("時間をおいて、もう一度開いてください。", "Please try again in a little while.") : t("開発スタジオでアプリを作って公開してみましょう！", "Make an app in the Studio and publish it!")}</p>
               <Link href="/playground" className="mt-4 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-2 text-sm font-bold text-white hover:bg-emerald-700">
                 {t("開発スタジオへ", "Go to the Studio")} <ArrowRight className="h-4 w-4" />
               </Link>

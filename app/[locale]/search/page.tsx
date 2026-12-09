@@ -43,5 +43,5 @@ export const dynamic = "force-dynamic";
 export default async function SearchPage() {
   const initialApps = await getCatalogApps(100);
 
-  return <SearchPageClientRoot initialApps={initialApps} />;
+  return <SearchPageClientRoot initialApps={initialApps ?? []} loadFailed={initialApps === null} />;
 }

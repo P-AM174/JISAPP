@@ -1,3 +1,5 @@
+import { revalidateTag } from "next/cache";
+import { groupSharingTag } from "@/lib/groups/detect";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createServerSupabaseClient } from "@/lib/supabase-server";
@@ -122,6 +124,7 @@ export async function PUT(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "保存できませんでした: " + error.message }, { status: 500 });
   }
 
+  revalidateTag(groupSharingTag(id));
   console.info("[admin] app code updated", { appId: id, codeVersion, by: admin.userId ?? admin.via });
 
   // 作者の手元のプロジェクトも同じコードにそろえる

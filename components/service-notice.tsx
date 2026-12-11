@@ -76,9 +76,6 @@ export function ServiceNotice() {
               </div>
               <div>
                 <p className="text-[15px] font-black text-emerald-800">{t("12月15日ごろ元通りになる予定です", "We expect to be back to normal around December 15")}</p>
-                <p className="mt-0.5 text-sm leading-relaxed text-gray-700">
-                  {t("再開まで、何もしなくて大丈夫です。", "You don’t need to do anything until then.")}
-                </p>
               </div>
             </div>
             <p className="mt-4 text-sm leading-relaxed text-gray-700">

@@ -53,18 +53,8 @@ export async function removeAppFromCatalogByOwner(
     return { ok: true };
   }
 
-  if (app.creator_id && app.creator_id !== userId) {
-    return { ok: false, error: "このアプリを削除する権限がありません", status: 403 };
-  }
-
-  const ownedViaProject = await supabase
-    .from("user_projects")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("app_id", appId)
-    .maybeSingle();
-
-  if (app.creator_id !== userId && !ownedViaProject.data) {
+  // 削除できるのは作者だけ（マイプロジェクトの行は本人が自由に作れるので、持ち主の証拠にしない）
+  if (app.creator_id !== userId) {
     return { ok: false, error: "このアプリを削除する権限がありません", status: 403 };
   }
 

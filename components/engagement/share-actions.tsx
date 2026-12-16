@@ -44,16 +44,17 @@ export function ShareActions({appId,url,title,kind='public'}:{appId:string;url:s
    openShareWindow(destination);
  }
  const ja=locale==='ja';
- // 大きく出す送り先：日本は LINE、それ以外は WhatsApp を先に。公開アプリは X も並べる
- const primary:Channel[]=kind==='group_invite'?(ja?['line']:['whatsapp','telegram']):(ja?['line','x']:['x','whatsapp']);
- const secondary:Channel[]=[...(mobile?['sms' as const]:[]),'native','copy'];
+ // 大きく出す送り先：日本は LINE を1つだけ大きく（LINE と X を同じ大きさで並べていたときは、LINE が一度も押されなかった）。
+ // 日本の公開アプリは X を小さい側へ回す。それ以外の言語は WhatsApp を先に
+ const primary:Channel[]=kind==='group_invite'?(ja?['line']:['whatsapp','telegram']):(ja?['line']:['x','whatsapp']);
+ const secondary:Channel[]=[...(ja&&kind==='public'?['x' as const]:[]),...(mobile?['sms' as const]:[]),'native','copy'];
  const big:Record<string,string>={line:kind==='group_invite'?t('LINEで招待','Invite on LINE'):t('LINEで送る','Send on LINE'),x:t('Xでシェア','Share on X'),whatsapp:kind==='group_invite'?'Invite on WhatsApp':'WhatsApp',telegram:'Telegram'};
- const small:Record<string,string>={sms:t('メッセージ','Messages'),native:t('ほかのアプリ','More apps'),copy:copied?t('コピー済み','Copied'):t('リンクをコピー','Copy link')};
+ const small:Record<string,string>={x:t('Xでシェア','Share on X'),sms:t('メッセージ','Messages'),native:t('ほかのアプリ','More apps'),copy:copied?t('コピー済み','Copied'):t('リンクをコピー','Copy link')};
  return <div className="space-y-3">
   <div className={`grid gap-2 ${primary.length>1?'grid-cols-2':'grid-cols-1'}`}>
    {primary.map(channel=><button key={channel} type="button" onClick={()=>void send(channel)} className={`flex items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-black shadow-sm transition active:scale-[0.98] ${BRAND[channel].bg}`}>{BRAND[channel].icon}{big[channel]}</button>)}
   </div>
-  <div className={`grid gap-2 ${secondary.length>2?'grid-cols-3':'grid-cols-2'}`}>
+  <div className={`grid gap-2 ${secondary.length>3?'grid-cols-4':secondary.length>2?'grid-cols-3':'grid-cols-2'}`}>
    {secondary.map(channel=><button key={channel} type="button" onClick={()=>void send(channel)} className="flex flex-col items-center gap-1.5 rounded-xl bg-white py-3 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-50 active:scale-[0.97]">
     <span className={`flex h-10 w-10 items-center justify-center rounded-full ${channel==='copy'&&copied?'bg-emerald-600 text-white':BRAND[channel].bg}`}>{channel==='copy'&&copied?<Check className="h-5 w-5"/>:BRAND[channel].icon}</span>
     {small[channel]}

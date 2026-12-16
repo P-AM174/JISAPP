@@ -31,6 +31,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...localized("/playground", { lastModified: now, changeFrequency: "weekly", priority: 0.9 }),
     ...localized("/terms", { lastModified: now, changeFrequency: "monthly", priority: 0.3 }),
     ...localized("/search", { lastModified: now, changeFrequency: "weekly", priority: 0.5 }),
+    // 柱のページ「無料でアプリを作る方法」（日本語だけ）
+    { url: absoluteUrl("/guide/make-app-free"), lastModified: now, changeFrequency: "monthly", priority: 0.9 },
   ];
 
   const categoryPages: MetadataRoute.Sitemap = CATEGORIES.flatMap((category) =>

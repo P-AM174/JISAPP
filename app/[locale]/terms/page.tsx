@@ -63,10 +63,8 @@ function TermsJa() {
       </p>
       <h2 className="text-base font-bold text-gray-900">開発スタジオでうまく作れなかったとき</h2>
       <p>
-        ログインして開発スタジオを使っているとき、コードではなく文章（AIに送るプロンプトなど）が貼られ、そのまま動くアプリにならなかった場合は、
-        運営がその文章を確認し、代わりにアプリにしてメールでお届けすることがあります。
-        ログインしていない場合は、「運営にアプリを作ってもらう」を押してメールアドレスを書いたときだけ、文章とメールアドレスを受け取ります。
-        受け取った文章は、アプリを作ってお届けするためだけに使います。
+        運営が代わりにアプリを作ってお届けする受け付けは終了しました。開発スタジオに貼った文章を運営が受け取ることはありません。
+        終了前に受け付けた文章は、アプリを作ってお届けするためだけに使います。
       </p>
       <h2 className="text-base font-bold text-gray-900">出品・購入</h2>
       <p>
@@ -166,10 +164,8 @@ function TermsEn() {
       </p>
       <h2 className="text-base font-bold text-gray-900">When an app doesn&apos;t come together in the Studio</h2>
       <p>
-        If you are signed in and text (such as a prompt for the AI) is pasted into the Studio instead of code, and it
-        doesn&apos;t become a working app, the Jisapp team may read that text, build the app for you, and send it by email.
-        If you are not signed in, we receive the text and your email address only when you press “Ask the team to build
-        it” and enter your email. We use the text only to build and send you the app.
+        The Jisapp team no longer builds apps for you on request, and we don&apos;t receive text you paste into the Studio.
+        Text we received before this ended is used only to build and send you the app.
       </p>
       <h2 className="text-base font-bold text-gray-900">Publishing and purchasing</h2>
       <p>

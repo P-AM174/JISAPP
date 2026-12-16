@@ -5,6 +5,7 @@ import { createServerSupabaseClient } from "@/lib/supabase-server";
 import { getLibraryCounts } from "@/lib/library-counts";
 import { usesSharedData } from "@/lib/groups/client";
 import { normalizeFields } from "@/lib/i18n/text";
+import { userOwnsApp } from "@/lib/secrets/app-ownership";
 
 async function getUserId(): Promise<string | null> {
   try {
@@ -131,6 +132,14 @@ export async function POST(req: Request) {
   }
 
   const supabase = createServerSupabaseClient();
+
+  // つなげられるのは、自分が作者のアプリだけ（他人のアプリの ID を入れたマイプロジェクトを作らせない）
+  if (body.app_id != null) {
+    if (typeof body.app_id !== "string" || !(await userOwnsApp(userId, body.app_id))) {
+      return NextResponse.json({ error: "このアプリを編集する権限がありません" }, { status: 403 });
+    }
+  }
+
   const now = new Date().toISOString();
   const row = {
     user_id: userId,

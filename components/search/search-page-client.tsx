@@ -125,38 +125,43 @@ export function SearchPageClient({
     <div className="min-h-screen bg-[#f3f6f4]">
       {/* ─── ヘッダー ─── */}
       <header className="sticky top-0 z-50 border-b border-emerald-100 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
+        {/* スマホでは検索欄を2行目に出して、画面の幅いっぱいに使う */}
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:h-14 sm:flex-nowrap sm:py-0">
           <BackButton hideLabelOnMobile />
           <JisappLogo href="/" />
 
-          {/* 検索バー */}
-          <div className="flex flex-1 items-center gap-1.5">
-            <div className="relative flex-1">
-              <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400 pointer-events-none" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("アプリ名・クリエイター名で検索...", "Search by app or creator...")}
-                className="h-9 w-full rounded-full border border-gray-200 bg-gray-50 pl-9 pr-9 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-400/20"
-              />
-              {query && (
-                <button onClick={() => setQuery("")} aria-label={t("検索語を消す", "Clear search")} className="absolute top-1/2 right-3 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => { /* trigger re-filter via state */ }}
-              className="shrink-0 flex items-center gap-1.5 h-9 rounded-full bg-emerald-600 px-4 text-xs font-bold text-white shadow-sm transition-all hover:bg-emerald-700 active:scale-[0.97]"
-            >
-              <Search className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t("検索", "Search")}</span>
-            </button>
-          </div>
+          {/* 検索バー（入力するとその場で絞り込む。決定キーはキーボードを閉じるだけ） */}
+          <form
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              (document.activeElement as HTMLElement | null)?.blur();
+            }}
+            className="relative order-last w-full sm:order-none sm:w-auto sm:flex-1"
+          >
+            <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            <input
+              type="search"
+              enterKeyHint="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label={t("アプリを検索", "Search apps")}
+              placeholder={t("アプリ名・クリエイター名で検索", "Search by app or creator")}
+              className="h-11 w-full rounded-full border border-gray-200 bg-gray-50 pl-10 pr-11 text-base text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-400/20 sm:h-10 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label={t("検索語を消す", "Clear search")}
+                className="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </form>
 
-          <Link href="/mypage" aria-label={t("マイページ", "My page")} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition-colors hover:bg-emerald-100 hover:text-emerald-600">
+          <Link href="/mypage" aria-label={t("マイページ", "My page")} className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition-colors hover:bg-emerald-100 hover:text-emerald-600 sm:ml-0">
             <User className="h-4 w-4" />
           </Link>
         </div>

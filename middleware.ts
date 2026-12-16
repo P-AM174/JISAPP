@@ -15,6 +15,14 @@ export function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const pathLocale = localeFromPath(pathname);
 
+  // 旧来の出品フロー（/create）は、AI審査を前提にした画面なので廃止。どの言語でも今の公開の流れ（マイプロジェクト）へ
+  if (pathLocale !== "en" && pathLocale !== "vi" && /^\/create(\/|$)/.test(stripLocale(pathname))) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/projects";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
   if (pathLocale === "en" || pathLocale === "vi") {
     // 旧来の有料出品フロー（/create）と、仮の取引チャット（/chat）は日本語のみ。
     // 英語版・ベトナム語版では、今の公開の流れ（マイプロジェクト）と依頼掲示板へ案内する

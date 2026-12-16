@@ -35,8 +35,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlidePublic[] }) {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {/* 作り方の4ステップ（howto）のスライドがあるときは、スマホでも4ステップとボタンが切れないよう少し高くする */}
-      <div className={cn("relative overflow-hidden sm:min-h-[320px]", slides.some((s) => s.visualType === "howto") ? "min-h-[320px]" : "min-h-[280px]")}>
+      <div className="relative min-h-[280px] overflow-hidden sm:min-h-[320px]">
         {slides.map((slide, i) => (
           <div
             key={slide.id}

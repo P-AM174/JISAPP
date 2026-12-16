@@ -1,6 +1,6 @@
 "use client";
 
-import { Terminal, Sun, MessageSquare, Smartphone, Code2, BookOpen, Wand2, Send, ClipboardPaste } from "lucide-react";
+import { Terminal, Sun, MessageSquare, Smartphone, Code2, BookOpen, Wand2, Send, ClipboardPaste, ChevronRight } from "lucide-react";
 import type { HeroVisual } from "@/lib/hero/types";
 import { useT } from "@/lib/i18n/client";
 
@@ -46,20 +46,28 @@ export function HeroVisual({ type }: { type: HeroVisual | null }) {
   }
 
   if (type === "howto") {
-    // 作り方の4ステップ（プロンプトを作る → AIに送る → コードができる → 貼って完成）
-    const steps: [typeof Wand2, string, string][] = [
-      [Wand2, "ジサップで、アプリを作るためのプロンプトを作る", "Make a prompt for your app on Jisapp"],
-      [Send, "作ったプロンプトを、ChatGPT などのAIに送る", "Send it to ChatGPT or another AI"],
-      [Code2, "AIが、アプリのコードを作ってくれる", "The AI writes your app's code"],
-      [ClipboardPaste, "ジサップにコードを貼り付けたら、完成！", "Paste the code into Jisapp — done!"],
+    // 作り方の4ステップ（プロンプトを作る → AIに送る → コードができる → 貼って完成）。
+    // 文で並べると読む量が多く「難しそう」に見えるため、丸い絵4つを横に並べ、下に短い言葉だけを添える
+    const steps: [typeof Wand2, [string, string], string][] = [
+      [Wand2, ["プロンプト", "を作る"], "Make a prompt"],
+      [Send, ["AIに", "送る"], "Send to AI"],
+      [Code2, ["コードが", "できる"], "Get the code"],
+      [ClipboardPaste, ["貼って", "完成！"], "Paste. Done!"],
     ];
     return (
-      <ol className="relative mx-auto w-full max-w-sm space-y-1.5 sm:space-y-2 lg:max-w-md">
+      <ol className="relative mx-auto flex w-full max-w-sm items-start justify-between gap-0.5 lg:max-w-md">
         {steps.map(([Icon, ja, en], i) => (
-          <li key={ja} className={`flex items-center gap-2.5 rounded-xl px-2.5 py-1 shadow-lg ring-1 sm:gap-3 sm:rounded-2xl sm:px-3 sm:py-2.5 ${i === 3 ? "bg-white ring-white" : "bg-white/15 ring-white/25 backdrop-blur-md"}`}>
-            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black sm:h-8 sm:w-8 sm:text-sm ${i === 3 ? "bg-emerald-600 text-white" : "bg-white text-emerald-700"}`}>{i + 1}</span>
-            <span className={`min-w-0 flex-1 text-xs font-bold leading-snug sm:text-sm ${i === 3 ? "text-emerald-800" : "text-white"}`}>{t(ja, en)}</span>
-            <Icon className={`h-4 w-4 shrink-0 sm:h-5 sm:w-5 ${i === 3 ? "text-emerald-600" : "text-white/80"}`} />
+          <li key={en} className="flex flex-1 items-start">
+            <div className="flex flex-1 flex-col items-center gap-1.5 sm:gap-2">
+              <span className={`relative flex h-12 w-12 items-center justify-center rounded-full shadow-lg ring-1 sm:h-16 sm:w-16 ${i === 3 ? "bg-white text-emerald-600 ring-white" : "bg-white/15 text-white ring-white/30 backdrop-blur-md"}`}>
+                <Icon className="h-5 w-5 sm:h-7 sm:w-7" />
+                <span className={`absolute -left-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black shadow sm:h-6 sm:w-6 sm:text-xs ${i === 3 ? "bg-emerald-600 text-white" : "bg-white text-emerald-700"}`}>{i + 1}</span>
+              </span>
+              <span className="text-center text-[11px] font-bold leading-tight text-white sm:text-sm">
+                {t(<><span className="block">{ja[0]}</span><span className="block">{ja[1]}</span></>, <>{en}</>)}
+              </span>
+            </div>
+            {i < steps.length - 1 && <ChevronRight aria-hidden className="mt-4 h-4 w-4 shrink-0 text-white/60 sm:mt-6 sm:h-5 sm:w-5" />}
           </li>
         ))}
       </ol>

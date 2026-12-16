@@ -36,7 +36,8 @@ export async function GET(
     return NextResponse.json({ error: "アプリが見つかりません" }, { status: 404 });
   }
 
-  if (app.creator_id && app.creator_id !== userId) {
+  // 作者のいないアプリ（ゲストが出したもの）のコードは、だれにも渡さない
+  if (!app.creator_id || app.creator_id !== userId) {
     return NextResponse.json({ error: "権限がありません" }, { status: 403 });
   }
 

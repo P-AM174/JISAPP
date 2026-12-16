@@ -107,37 +107,14 @@ async function analyzeCodeSecurity(code: string): Promise<SecurityResult> {
     return { safetyStatus: "verified", detectedServices };
   }
 
-  // ③ 未確認の通信あり → Groq API に問い合わせ（危険度判定）
-  let aiVerdict = "外部通信が含まれています。コードの送信先を確認してください。";
-  let isPending = false;
-  let adminReviewNote = "";
-
-  try {
-    const res = await fetch("/api/ai/security-scan", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: code.slice(0, 8000) }),
-    });
-    if (res.ok) {
-      const parsed = await res.json() as { verdict?: string; reason?: string };
-      const verdict = (parsed.verdict ?? "").toUpperCase();
-      const reason = parsed.reason ?? "";
-      adminReviewNote = reason;
-      if (verdict === "REJECT") {
-        isPending = true;
-        aiVerdict = reason || "不審な外部通信が検出されました。運営が確認中です。";
-      } else {
-        aiVerdict = reason || "外部通信の目的は確認済み。安全とみられます。";
-      }
-    }
-  } catch {
-    // フォールバック：解析不能なら保留扱いにして運営へ
-    isPending       = true;
-    adminReviewNote = "Groq API 解析失敗のため保留";
-    aiVerdict       = "外部通信が含まれています。コードの送信先を確認してください。";
-  }
-
-  return { safetyStatus: "warning", detectedServices, aiVerdict, isPending, adminReviewNote };
+  // ③ 未確認の通信あり（AI審査は廃止したので、送信先の確認を促すだけ）
+  return {
+    safetyStatus: "warning",
+    detectedServices,
+    aiVerdict: "外部通信が含まれています。コードの送信先を確認してください。",
+    isPending: false,
+    adminReviewNote: `未確認の送信先: ${unknownUrls.slice(0, 5).join(", ")}`,
+  };
 }
 
 // AI審査のステップ定義

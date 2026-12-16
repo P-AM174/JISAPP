@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { proxyExternalFetch } from "@/lib/zisup/fetch-proxy";
+import { hostWrittenInCode } from "@/lib/zisup/code-hosts";
 import { getAppSecretConfig } from "@/lib/secrets/app-secrets";
 import { applySecretToRequest } from "@/lib/secrets/apply-secret";
 import { validateSecretName } from "@/lib/secrets/constants";
@@ -73,8 +74,9 @@ export async function POST(request: Request) {
     } catch {
       return NextResponse.json({ error: "URLが不正です" }, { status: 400 });
     }
-    const appCode = `${app.html_code ?? ""}\n${app.js_code ?? ""}\n${app.css_code ?? ""}`.toLowerCase();
-    if (!targetHost || !appCode.includes(targetHost)) {
+    // コードに URL として書かれた送り先と完全に同じときだけ（「api.example.com.evil.com」や、コメントの中の文字では通さない）
+    const appCode = `${app.html_code ?? ""}\n${app.js_code ?? ""}\n${app.css_code ?? ""}`;
+    if (!targetHost || !hostWrittenInCode(appCode, targetHost)) {
       return NextResponse.json(
         { error: "このアプリのコードに書かれていない送り先には、APIキーを付けて送れません。送り先を変えたときは、アプリを公開し直してください" },
         { status: 403 }

@@ -69,7 +69,6 @@ import { DoneSigns } from "@/components/playground/done-signs";
 import { PublishSuccess } from "@/components/playground/publish-success";
 import { IconArt } from "@/lib/apps/icon-art";
 import { autoIcon } from "@/lib/apps/icon-catalog";
-import { StuckRequest } from "@/components/playground/stuck-request";
 import { rememberGuestClaim } from "@/components/guest-claim-gate";
 import { GUEST_NICKNAME_MAX, guestNickname } from "@/lib/guest-name";
 
@@ -802,7 +801,6 @@ export default function PlaygroundPage() {
   /** 運営モード（?official=1）：ジサップ公式のアカウントとして出品する。運営としてログインしているときだけ */
   const [officialName, setOfficialName]       = useState<string | null>(null);
   const officialMode = officialName !== null;
-  useEffect(() => { isLoggedInRef.current = isLoggedIn; }, [isLoggedIn]);
   /** ログインせずに公開するときのニックネーム（必須。作者名は「ニックネーム（ゲスト）」になる）。端末に覚えておく */
   const [guestNick, setGuestNick] = useState("");
   useEffect(() => {
@@ -848,9 +846,6 @@ export default function PlaygroundPage() {
   const [pasteIssue, setPasteIssue]       = useState<CodeIssue | null>(null);
   /** 貼ったのが、さっきジサップでコピーしたプロンプトだった */
   const [pastedOwnPrompt, setPastedOwnPrompt] = useState(false);
-  /** 運営に残した「あきらめたプロンプト」の ID（そのあと動くコードが貼られたら、外す） */
-  const stuckIdRef = useRef<string | null>(null);
-  const isLoggedInRef = useRef(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const leftForAiRef = useRef(false);
 
@@ -1350,18 +1345,6 @@ export default function PlaygroundPage() {
     const issue = detectCodeIssue(next);
     const own = (issue === "prompt" || issue === "not_html") && isOwnPrompt(next);
     setPastedOwnPrompt(own);
-    // ログインしている人がプロンプトを貼ったままのときは、運営があとでアプリにして届けられるよう残す。
-    // 動くコードが貼られたら「自分でできた」として一覧から外す
-    if ((issue === "prompt" || issue === "not_html") && isLoggedInRef.current) {
-      void fetch("/api/studio/stuck", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: next, locale }) })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d: { id?: string } | null) => { if (d?.id) stuckIdRef.current = d.id; })
-        .catch(() => {});
-    } else if (!issue && stuckIdRef.current) {
-      const sid = stuckIdRef.current;
-      stuckIdRef.current = null;
-      void fetch("/api/studio/stuck", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sid }) }).catch(() => {});
-    }
     setPasteIssue(issue);
     setActivePane(issue ? "editor" : "preview");
     trackEvent("studio_paste", { ok: !issue, issue: own ? "own_prompt" : issue ?? "none" });
@@ -1369,7 +1352,7 @@ export default function PlaygroundPage() {
     setAwaitingCode(false);
     setPasteFailed(false);
     setReturned(false);
-  }, [applyCode, locale]);
+  }, [applyCode]);
 
   const handlePasteFromClipboard = async () => {
     let text = "";
@@ -2250,7 +2233,6 @@ export default function PlaygroundPage() {
             if (ai.url) window.open(ai.url, "_blank", "noopener,noreferrer");
             showToast(ok ? format(t("プロンプトをコピーしました。{ai}に貼って送ってください", "Copied the prompt. Paste it into {ai} and send it"), { ai: ai.url ? ai.name : "AI" }) : t("コピーできませんでした", "Couldn't copy"));
           }}
-          extra={(pasteIssue === "prompt" || pasteIssue === "not_html") ? <StuckRequest prompt={code} isLoggedIn={isLoggedIn} /> : undefined}
           onClose={() => setPasteIssue(null)}
           onPasteAgain={() => {
             setPasteIssue(null);

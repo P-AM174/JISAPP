@@ -12,6 +12,7 @@ import {
   Send,
   LogIn,
   ExternalLink,
+  Play,
   LibraryBig,
   ChevronRight,
   Flag,
@@ -387,13 +388,26 @@ export function AppDetailModal({
               text={format(t("{name} | ジサップで作った無料アプリ", "{name} | a free app made on Jisapp"), { name: app.name })}
             />
 
-            <button
-              onClick={() => router.push(`/apps/${app.id}`)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-black text-white shadow-md shadow-emerald-200 hover:bg-emerald-700 active:scale-[0.98] transition-all"
-            >
-              <ExternalLink className="h-4 w-4" />
-              {t("アプリを開く", "Open app")}
-            </button>
+            <div className="flex gap-2">
+              <Link
+                href={`/apps/${app.id}`}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-black text-white shadow-md shadow-emerald-200 hover:bg-emerald-700 active:scale-[0.98] transition-all"
+              >
+                <Play className="h-4 w-4" />
+                {t("アプリを開く", "Open app")}
+              </Link>
+              <Link
+                href={`/apps/${app.id}`}
+                target="_blank"
+                rel="noopener"
+                aria-label={t("新しいタブで開く", "Open in new tab")}
+                title={t("新しいタブで開く", "Open in new tab")}
+                className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50 active:scale-[0.98] transition-all"
+              >
+                <ExternalLink className="h-4 w-4" />
+                <span>{t("新しいタブ", "New tab")}</span>
+              </Link>
+            </div>
 
             {libState === "done" ? (
               <div className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-50 border border-teal-200 py-3 text-sm font-bold text-teal-700">

@@ -1,6 +1,8 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import { Heart } from "lucide-react";
+import Link from "@/lib/i18n/navigation";
 import { CATEGORY_MAP, categoryName } from "@/lib/categories";
 import { OFFICIAL_CREATOR_NAME } from "@/lib/agent/official-creator";
 import { useLocale, useT } from "@/lib/i18n/client";
@@ -26,12 +28,21 @@ export function CatalogAppCard({
   const locale = useLocale();
   const t = useT();
   const modalApp = catalogToModalApp(app, locale);
+  // カードはアプリのページへのリンク。ふつうに押したときは詳しい画面を出し、
+  // Ctrl/⌘＋クリック・中ボタン・長押しの「新しいタブで開く」では、ブラウザにまかせてアプリのページを開く
+  const href = `/apps/${app.id}`;
+  const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    onSelect(modalApp);
+  };
 
   if (compact) {
     return (
-      <button
-        type="button"
-        onClick={() => onSelect(modalApp)}
+      <Link
+        href={href}
+        prefetch={false}
+        onClick={handleClick}
         className="group flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-black/[0.06] transition-all hover:shadow-md hover:ring-emerald-300 text-left w-full"
       >
         <div className="relative">
@@ -58,14 +69,15 @@ export function CatalogAppCard({
             </span>
           </div>
         </div>
-      </button>
+      </Link>
     );
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(modalApp)}
+    <Link
+      href={href}
+      prefetch={false}
+      onClick={handleClick}
       className="group flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-emerald-100/60 hover:ring-emerald-200 text-left w-full"
     >
       <div className="relative">
@@ -102,6 +114,6 @@ export function CatalogAppCard({
           )}
         </div>
       </div>
-    </button>
+    </Link>
   );
 }

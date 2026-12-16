@@ -6,11 +6,11 @@ export const SITE_BRAND = "ジサップ（Jisapp）";
 
 export const SITE_TAGLINE = "無料個人アプリ開発ならジサップ";
 
-/** タグラインにブランド名が入るため、SITE_BRAND とは重複させない */
-export const SITE_TITLE = `${SITE_TAGLINE}（Jisapp）`;
+/** 検索結果に出るトップの題名。「無料 アプリ 作成」で探す人に向けて、いちばん前に「無料でアプリ作成」を置く（2026-11-30） */
+export const SITE_TITLE = "無料でアプリ作成｜AIで自分だけのアプリを作るならジサップ（Jisapp）";
 
 export const SITE_DESCRIPTION =
-  "ChatGPT・Claude・Geminiで作ったコードを貼るだけ。サーバー設定不要で、データの保存も、グループのみんなでデータを共有するアプリも無料で作れます。";
+  "無料でアプリを作成できる開発スタジオ。ChatGPT・Claude・Geminiで作ったコードを貼るだけ。サーバー設定不要で、データの保存も、グループのみんなでデータを共有するアプリも無料で作れます。";
 
 /** 英語版の表記。英語ではカタカナを使わず Jisapp に統一する */
 export const SITE_NAME_EN = "Jisapp";

@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { APP_IFRAME_SANDBOX } from "@/lib/apps/iframe-sandbox";
+import { useMemo, useState } from "react";
 import { CategoryIcon } from "@/lib/category-icon";
 import { buildSrcDoc } from "@/lib/products/build-srcdoc";
 import {
@@ -9,9 +8,6 @@ import {
   buildMediaPosterHtml,
   detectMediaUsage,
 } from "@/lib/apps/media-usage";
-
-/** ホバーしてからプレビューを読み込むまでの待ち時間（通り過ぎただけでは読み込まない） */
-const HOVER_LOAD_DELAY_MS = 250;
 
 export function MiniPreview({
   id,
@@ -28,8 +24,7 @@ export function MiniPreview({
   fallbackCategoryId?: string | null;
   height?: number;
   /**
-   * always: 画面に入ったら実アプリを読み込む（既定。トップページ・一覧のカード）
-   * hover: カーソルを載せたときだけ読み込む（タッチ端末では静止表示のまま）
+   * 互換性のため残している指定。公開済みアプリは常に静止カバーを表示する。
    */
   live?: "hover" | "always";
   /** 未公開の下書きなど、URLがないアプリはコードを直接渡して表示する */
@@ -38,55 +33,10 @@ export function MiniPreview({
   enabled?: boolean;
 }) {
   const [loaded, setLoaded] = useState(false);
-  const [inView, setInView] = useState(false);
-  const [hovered, setHovered] = useState(false);
   const [errored, setErrored] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (live !== "always") return;
-    const el = containerRef.current;
-    if (!el) return;
-    // 画面に近づいたら読み込み、画面から離れたら片付ける（動いているプレビューが増え続けて、
-    // スマホのメモリが足りなくなりページごと落ちるのを防ぐ）
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setInView(entry.isIntersecting);
-        if (!entry.isIntersecting) setLoaded(false);
-      },
-      { rootMargin: "200px" }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [live]);
-
-  useEffect(() => {
-    return () => {
-      if (hoverTimer.current) clearTimeout(hoverTimer.current);
-    };
-  }, []);
-
-  const startHover = () => {
-    if (live !== "hover" || hoverTimer.current) return;
-    hoverTimer.current = setTimeout(() => {
-      hoverTimer.current = null;
-      setHovered(true);
-    }, HOVER_LOAD_DELAY_MS);
-  };
-
-  const endHover = () => {
-    if (hoverTimer.current) {
-      clearTimeout(hoverTimer.current);
-      hoverTimer.current = null;
-    }
-    if (live === "hover") {
-      setHovered(false);
-      setLoaded(false);
-    }
-  };
-
-  const showFrame = enabled && (live === "always" ? inView : hovered) && !errored;
+  // published apps always use a static cover. `live` remains in the public props so callers
+  // do not need a coordinated migration; only an unpublished draft passed via `html` runs here.
+  void live;
 
   // 直接渡したコードも、カメラ・マイクを使うなら動かさず静止画にする
   const srcDoc = useMemo(() => {
@@ -97,11 +47,8 @@ export function MiniPreview({
 
   return (
     <div
-      ref={containerRef}
       className="relative overflow-hidden bg-gray-950"
       style={{ height: `${height}px` }}
-      onMouseEnter={startHover}
-      onMouseLeave={endHover}
     >
       <div className="absolute top-0 left-0 right-0 z-20 flex items-center gap-1 bg-gray-900 px-2.5 py-1.5">
         <span className="h-2 w-2 rounded-full bg-red-500/70" />
@@ -125,15 +72,29 @@ export function MiniPreview({
         </div>
       )}
 
-      {showFrame && (
+      {enabled && !errored && html == null && (
+        // 公開済みアプリの一覧ではコードを実行せず、CDNで1日キャッシュする静止カバーを表示する。
+        // /api/apps/:id/preview を呼ばないため、一覧表示でSupabaseからコード全文を転送しない。
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={`/og/apps/${encodeURIComponent(String(id))}.png`}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-x-0 bottom-0 w-full object-cover object-center"
+          style={{ top: "26px", height: `${Math.max(0, height - 26)}px` }}
+          onLoad={() => setLoaded(true)}
+          onError={() => setErrored(true)}
+        />
+      )}
+
+      {enabled && !errored && html != null && (
         <div
           className="absolute overflow-hidden"
           style={{ top: "26px", left: 0, right: 0, bottom: 0 }}
         >
           <iframe
-            {...(srcDoc != null
-              ? { srcDoc }
-              : { src: `/api/apps/${id}/preview?thumb=1` })}
+            srcDoc={srcDoc ?? undefined}
             // カメラ・マイクなどの許可を求めさせない（見分けに漏れたアプリの保険）
             allow={THUMBNAIL_IFRAME_ALLOW}
             style={{
@@ -149,7 +110,7 @@ export function MiniPreview({
               border: "none",
             }}
             // 直接渡したコードは同一オリジン扱いにしない（サムネ表示に不要な権限を与えない）
-            sandbox={html != null ? "allow-scripts" : APP_IFRAME_SANDBOX}
+            sandbox="allow-scripts"
             tabIndex={-1}
             aria-hidden
             onLoad={() => setLoaded(true)}

@@ -1286,6 +1286,7 @@ export function HomePageClient({
             <button type="button" onClick={() => setShowContact(true)} className="hover:text-emerald-600">{t("運営への問い合わせ", "Contact us")}</button>
             <Link href="/mypage" className="hover:text-emerald-600">{t("マイページ", "My page")}</Link>
             <Link href="/faq" className="hover:text-emerald-600">{t("よくある質問", "FAQ")}</Link>
+            {t(<Link href="/guide/make-app-free" className="hover:text-emerald-600">無料でアプリを作る方法</Link>, null)}
             <Link href="/playground" className="hover:text-emerald-600">{t("アプリ開発スタジオへ", "Studio")}</Link>
             <Link href="/terms" className="hover:text-emerald-600">{t("利用規約", "Terms")}</Link>
             <LanguageSwitcher />

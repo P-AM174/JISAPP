@@ -20,6 +20,7 @@ import {
 import { normalizeFields } from "@/lib/i18n/text";
 import { codeHash, codeSimilarity, normalizeCode, normalizeTitle, titleSimilarity } from "@/lib/apps/code-hash";
 import { notifyRemixed } from "@/lib/notifications/remix-notices";
+import { userOwnsApp } from "@/lib/secrets/app-ownership";
 import {
   queueLibraryUpdatesOnRepublish,
 } from "@/lib/library/pending-updates";
@@ -47,40 +48,6 @@ async function addAppToUserLibrary(
     },
     { onConflict: "user_id,app_id,data_key" }
   );
-}
-
-async function userOwnsApp(
-  supabase: ReturnType<typeof createServerSupabaseClient>,
-  userId: string,
-  appId: string,
-  projectId?: string
-): Promise<boolean> {
-  if (projectId) {
-    const { data } = await supabase
-      .from("user_projects")
-      .select("id")
-      .eq("id", projectId)
-      .eq("user_id", userId)
-      .eq("app_id", appId)
-      .maybeSingle();
-    if (data) return true;
-  }
-
-  const { data: byProject } = await supabase
-    .from("user_projects")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("app_id", appId)
-    .maybeSingle();
-  if (byProject) return true;
-
-  const { data: byCreator } = await supabase
-    .from("apps")
-    .select("id")
-    .eq("id", appId)
-    .eq("creator_id", userId)
-    .maybeSingle();
-  return !!byCreator;
 }
 
 /**
@@ -418,16 +385,25 @@ export async function POST(request: Request) {
     if (!sessionUserId) {
       return NextResponse.json({ error: "上書き公開にはログインが必要です" }, { status: 401 });
     }
-    const owns = await userOwnsApp(supabase, sessionUserId, overwriteAppId, body.project_id);
+    // 上書きできるのは作者だけ（マイプロジェクトの行は本人が自由に作れるので、持ち主の証拠にしない）
+    const owns = await userOwnsApp(sessionUserId, overwriteAppId);
     if (!owns) {
       return NextResponse.json({ error: "このアプリを上書きする権限がありません" }, { status: 403 });
     }
 
     const { data: existingApp } = await supabase
       .from("apps")
-      .select("code_version")
+      .select("code_version, admin_deleted")
       .eq("id", overwriteAppId)
       .maybeSingle();
+
+    // 運営が削除したアプリは、上書きで公開し直せない（新しいアプリとして出してもらう）
+    if (existingApp?.admin_deleted) {
+      return NextResponse.json(
+        { error: "このアプリは運営が公開を止めたため、上書きできません。", code: "admin_deleted" },
+        { status: 403 }
+      );
+    }
 
     const nextCodeVersion = (existingApp?.code_version ?? 1) + 1;
     const resetUserData = body.reset_user_data === true;
@@ -441,7 +417,6 @@ export async function POST(request: Request) {
       .update({
         ...appPayload,
         code_version: nextCodeVersion,
-        admin_deleted: false,
       })
       .eq("id", overwriteAppId)
       .select("id")

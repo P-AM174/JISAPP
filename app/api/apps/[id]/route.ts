@@ -66,7 +66,8 @@ export async function PATCH(
   if (!app) {
     return NextResponse.json({ error: "アプリが見つかりません" }, { status: 404 });
   }
-  if (app.creator_id && app.creator_id !== userId) {
+  // 作者のいないアプリ（ゲストが出したもの）は、だれも編集できない
+  if (!app.creator_id || app.creator_id !== userId) {
     return NextResponse.json({ error: "このアプリを編集する権限がありません" }, { status: 403 });
   }
 

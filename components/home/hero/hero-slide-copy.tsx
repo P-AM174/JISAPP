@@ -26,13 +26,14 @@ export function HeroSlideCopy({
           {slide.badge}
         </div>
       )}
-      <h1
+      {/* ページの見出し（h1）はトップ下の説明（HomeLlmoIntro）の1つだけにするため、スライドの見出しは h2 にする（見た目は同じ） */}
+      <h2
         className={`font-black leading-snug tracking-tight text-white ${
           large ? "text-2xl sm:text-3xl lg:text-4xl" : "text-xl sm:text-2xl lg:text-3xl"
         }`}
       >
         {slide.title}
-      </h1>
+      </h2>
       <p className={`mt-2.5 max-w-xl text-sm leading-relaxed text-white/85 ${centered ? "mx-auto" : ""}`}>
         {slide.subtitle}
       </p>

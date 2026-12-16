@@ -42,7 +42,8 @@ export function HeroSlideTwoColumn({ slide }: { slide: HeroSlidePublic }) {
 /**
  * 作り方の4ステップのスライド（日本語版の1枚目）。
  * カルーセルはスマホで高さが決まっていて、右の絵が下に回ると切れて見えないため、
- * スマホでは「見出し → 4ステップ → ボタン」の順に詰めて並べ、説明文とチェックの行は出さない。PC では左に文章、右に4ステップ
+ * スマホでは「見出し → 4ステップ → ボタン」の順に詰めて並べる。PC では左に文章、右に4ステップ。
+ * 文字が多いと「難しそう」に見えるため、見出しは1行・説明は短い1行、手順は丸い絵と短い言葉だけにする
  */
 export function HeroSlideHowto({ slide }: { slide: HeroSlidePublic }) {
   const theme = HERO_THEME_STYLES[slide.theme];
@@ -55,7 +56,7 @@ export function HeroSlideHowto({ slide }: { slide: HeroSlidePublic }) {
   return (
     <div className="relative min-h-[320px]">
       <HeroBackground slide={slide} />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-2.5 px-4 py-3.5 sm:gap-8 sm:px-6 sm:py-10 lg:grid-cols-2">
+      <div className="relative mx-auto grid max-w-6xl items-center gap-4 px-4 py-5 sm:gap-8 sm:px-6 sm:py-10 lg:grid-cols-2">
         <div className="text-center md:text-left">
           {slide.badge && (
             <div className="mb-1.5 inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm sm:mb-2.5 sm:py-1 sm:text-xs">
@@ -63,11 +64,11 @@ export function HeroSlideHowto({ slide }: { slide: HeroSlidePublic }) {
               {slide.badge}
             </div>
           )}
-          {/* 「。」のあとで改行する（スマホで「アプリ」の途中で折り返さないように） */}
-          <h1 className="text-lg font-black leading-snug tracking-tight text-white sm:text-2xl lg:text-3xl">
+          {/* 「。」のあとで改行する（スマホで途中で折り返さないように） */}
+          <h2 className="text-[1.6rem] font-black leading-snug tracking-tight text-white sm:text-3xl lg:text-4xl">
             {slide.title.split(/(?<=。)/).map((part, i) => <span key={i} className="inline-block">{part}</span>)}
-          </h1>
-          <p className="mt-2.5 hidden max-w-xl text-sm leading-relaxed text-white/85 sm:block">{slide.subtitle}</p>
+          </h2>
+          <p className="mt-1 text-sm font-bold text-white/90 sm:mt-2 sm:text-base">{slide.subtitle}</p>
           {cta && <div className="mt-4 hidden lg:block">{cta}</div>}
         </div>
         <HeroVisual type="howto" />

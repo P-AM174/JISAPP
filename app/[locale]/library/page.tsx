@@ -308,6 +308,7 @@ export default function LibraryPage() {
                   >
                     <MiniPreview
                       id={entry.appId}
+                      title={entry.name}
                       fallbackGradient={getGradient(entry)}
                       fallbackCategoryId={entry.category}
                       height={110}

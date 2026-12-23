@@ -112,7 +112,7 @@ export function LibraryDetailSheet({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="relative">
-          <MiniPreview id={entry.appId} fallbackGradient={gradient} fallbackCategoryId={category} height={160} />
+          <MiniPreview id={entry.appId} title={title} fallbackGradient={gradient} fallbackCategoryId={category} height={160} />
           {pinned && (
             <span className="absolute left-3 top-10 z-10 flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-amber-950 shadow">
               <Pin className="h-3 w-3" />

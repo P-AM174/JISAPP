@@ -10,7 +10,7 @@ import {
 } from "@/lib/apps/media-usage";
 
 export function MiniPreview({
-  id,
+  title,
   fallbackGradient,
   fallbackCategoryId,
   height = 120,
@@ -18,7 +18,9 @@ export function MiniPreview({
   html,
   enabled = true,
 }: {
+  /** 既存呼び出しとの互換用。公開カードの描画には通信不要。 */
   id: string | number;
+  title?: string | null;
   fallbackGradient: string;
   /** 読み込み前に表示するカテゴリアイコン用 */
   fallbackCategoryId?: string | null;
@@ -34,11 +36,13 @@ export function MiniPreview({
 }) {
   const [loaded, setLoaded] = useState(false);
   const [errored, setErrored] = useState(false);
-  // published apps always use a static cover. `live` remains in the public props so callers
-  // do not need a coordinated migration; only an unpublished draft passed via `html` runs here.
+  // 公開カードは既に取得したタイトルをブラウザで描画する。OGP画像はSNS共有専用。
+  // 下書き（html 指定）だけは従来通り iframe でプレビューする。
   void live;
 
   // 直接渡したコードも、カメラ・マイクを使うなら動かさず静止画にする
+  const coverTitle = title?.trim();
+  const showTitleCover = enabled && html == null && !!coverTitle;
   const srcDoc = useMemo(() => {
     if (html == null) return null;
     const media = detectMediaUsage(html);
@@ -59,7 +63,7 @@ export function MiniPreview({
         </div>
       </div>
 
-      {(!loaded || errored) && (
+      {!showTitleCover && (html == null || !enabled || !loaded || errored) && (
         <div
           className={`absolute inset-0 flex items-center justify-center bg-gradient-to-br ${fallbackGradient} opacity-75`}
           style={{ top: "26px" }}
@@ -72,20 +76,31 @@ export function MiniPreview({
         </div>
       )}
 
-      {enabled && !errored && html == null && (
-        // 公開済みアプリの一覧ではコードを実行せず、CDNで1日キャッシュする静止カバーを表示する。
-        // /api/apps/:id/preview を呼ばないため、一覧表示でSupabaseからコード全文を転送しない。
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={`/og/apps/${encodeURIComponent(String(id))}.png`}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-x-0 bottom-0 w-full object-cover object-center"
-          style={{ top: "26px", height: `${Math.max(0, height - 26)}px` }}
-          onLoad={() => setLoaded(true)}
-          onError={() => setErrored(true)}
-        />
+      {showTitleCover && (
+        // 一覧を開くたびに専用PNGを生成しない。SNSのOGP URLや画像生成処理は変更しない。
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 flex flex-col justify-center overflow-hidden bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-3 sm:px-4"
+          style={{ top: "26px" }}
+        >
+          <div className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-emerald-200/40" />
+          <div className="pointer-events-none absolute -bottom-12 -left-8 h-28 w-28 rounded-full bg-teal-200/30" />
+          <div className="relative flex min-w-0 flex-col gap-1">
+            <span className="flex items-center gap-1.5 text-[10px] font-bold text-teal-900">
+              {/* 共通の3KBの静的アイコン。個別の画像生成は不要。 */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo-icon.png" alt="" width={15} height={15} />
+              Jisapp
+            </span>
+            <span className="h-1 w-8 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400" />
+            <span
+              className="line-clamp-2 break-words font-extrabold leading-tight text-teal-950"
+              style={{ fontSize: height <= 90 ? 13 : height <= 140 ? 17 : 22, overflowWrap: "anywhere" }}
+            >
+              {coverTitle}
+            </span>
+          </div>
+        </div>
       )}
 
       {enabled && !errored && html != null && (

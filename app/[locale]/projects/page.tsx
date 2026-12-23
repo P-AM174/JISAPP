@@ -181,6 +181,7 @@ function ProjectCard({ proj, storageBytes, maxKeyBytes, onDeleteData, onDelete, 
         <ProjectThumb
           projectId={proj.id}
           appId={proj.appId}
+          title={proj.title}
           fallbackGradient={proj.gradient}
           categoryId={proj.category}
         />

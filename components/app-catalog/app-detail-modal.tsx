@@ -195,6 +195,7 @@ export function AppDetailModal({
         <div className="relative">
           <MiniPreview
             id={app.id}
+            title={app.name}
             fallbackGradient={app.gradient}
             fallbackCategoryId={app.categoryId}
             height={180}

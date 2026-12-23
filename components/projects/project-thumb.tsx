@@ -7,18 +7,20 @@ import { MiniPreview } from "@/components/app-catalog/mini-preview";
 const LOCAL_PROJECT_ID = "saved_playground";
 
 /**
- * マイプロジェクトのサムネイル。トップページのカードと同じくアプリ画面を縮小表示する。
- * 公開済みはアプリのプレビューを、下書きは保存されたコードをそのまま表示する。
+ * マイプロジェクトのサムネイル。トップページのカードと同じ見た目。
+ * 公開済みはタイトルカード、下書きは保存されたコードをそのまま表示する。
  */
 export function ProjectThumb({
   projectId,
   appId,
+  title,
   fallbackGradient,
   categoryId,
   height = 150,
 }: {
   projectId: string;
   appId?: string;
+  title?: string;
   fallbackGradient: string;
   categoryId?: string | null;
   height?: number;
@@ -73,6 +75,7 @@ export function ProjectThumb({
     return (
       <MiniPreview
         id={appId}
+        title={title}
         fallbackGradient={fallbackGradient}
         fallbackCategoryId={categoryId}
         height={height}

@@ -46,7 +46,7 @@ export function CatalogAppCard({
         className="group flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-black/[0.06] transition-all hover:shadow-md hover:ring-emerald-300 text-left w-full"
       >
         <div className="relative">
-          <MiniPreview id={app.id} fallbackGradient={gradient} fallbackCategoryId={app.category} />
+          <MiniPreview id={app.id} title={app.title} fallbackGradient={gradient} fallbackCategoryId={app.category} />
           {app.group_sharing && <GroupAppBadge />}
         </div>
         <div className="flex flex-1 flex-col gap-1 p-3">
@@ -81,7 +81,7 @@ export function CatalogAppCard({
       className="group flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-emerald-100/60 hover:ring-emerald-200 text-left w-full"
     >
       <div className="relative">
-        <MiniPreview id={app.id} fallbackGradient={gradient} fallbackCategoryId={app.category} height={140} />
+        <MiniPreview id={app.id} title={app.title} fallbackGradient={gradient} fallbackCategoryId={app.category} height={140} />
         {app.group_sharing && <GroupAppBadge className="right-2.5 px-2.5 text-[11px]" />}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">

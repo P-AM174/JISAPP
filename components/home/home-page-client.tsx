@@ -878,6 +878,7 @@ function HomeLibrarySection() {
               >
                 <MiniPreview
                   id={entry.appId}
+                  title={entry.name}
                   fallbackGradient={gradient}
                   fallbackCategoryId={entry.category}
                   height={88}
